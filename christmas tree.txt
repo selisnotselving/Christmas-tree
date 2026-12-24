@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Decorate Your Tree! 🎄</title>
+  <style>
+    :root {
+      --bg-top: #0f172a;
+      --bg-bottom: #1e293b;
+      --glass-bg: rgba(255, 255, 255, 0.09);
+      --glass-border: rgba(255, 255, 255, 0.18);
+      --glass-hover: rgba(255, 255, 255, 0.16);
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --gold: #fcd34d;
+      --rose: #fb7185;
+      --mint: #6ee7b7;
+      --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(252, 211, 77, 0.09), transparent 52%),
+        linear-gradient(180deg, var(--bg-top) 0%, #152238 55%, var(--bg-bottom) 100%);
+      color: var(--text-main);
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Background Snow Canvas */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Subtle floating stars */
+    .twinkle-stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(1.5px 1.5px at 12% 18%, rgba(255,255,255,0.7), transparent),
+        radial-gradient(1.2px 1.2px at 28% 8%, rgba(252,211,77,0.6), transparent),
+        radial-gradient(1.8px 1.8px at 74% 14%, rgba(255,255,255,0.65), transparent),
+        radial-gradient(1.3px 1.3px at 88% 26%, rgba(255,255,255,0.55), transparent),
+        radial-gradient(1.5px 1.5px at 42% 24%, rgba(255,255,255,0.45), transparent),
+        radial-gradient(1.4px 1.4px at 62% 6%, rgba(252,211,77,0.5), transparent);
+    }
+
+    /* Header */
+    header {
+      position: relative;
+      z-index: 5;
+      padding: 16px 20px 8px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: clamp(1.55rem, 3.2vw, 2.35rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #fff7d6, #fcd34d, #fda4af, #fff7d6);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shimmerTitle 6s linear infinite;
+    }
+
+    @keyframes shimmerTitle {
+      to { background-position: 200% center; }
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      margin-top: 4px;
+    }
+
+    /* Main Workspace Layout */
+    .workspace {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 10px 16px 28px;
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .tree-stage-wrap {
+        order: -1;
+      }
+    }
+
+    /* Glassmorphism Panel */
+    .glass-panel {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Category Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      background: rgba(15, 23, 42, 0.45);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 8px 4px;
+      border-radius: 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn span.ico {
+      font-size: 1.05rem;
+      line-height: 1;
+    }
+
+    .tab-btn:hover {
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+    }
+
+    .tab-btn.active {
+      background: rgba(252, 211, 77, 0.2);
+      color: var(--gold);
+      box-shadow: inset 0 0 0 1px rgba(252, 211, 77, 0.45);
+    }
+
+    /* Palette Grid */
+    .palette-section-title {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .swatch-btn {
+      background: rgba(255,255,255,0.06);
+      border: 1.5px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 10px 6px;
+      cursor: pointer;
+      color: var(--text-main);
+      font-size: 0.74rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+
+    .swatch-btn:hover {
+      background: rgba(255,255,255,0.14);
+      transform: translateY(-2px);
+    }
+
+    .swatch-btn.selected {
+      background: rgba(252, 211, 77, 0.2);
+      border-color: var(--gold);
+      box-shadow: 0 0 14px rgba(252, 211, 77, 0.25);
+    }
+
+    .bauble-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      position: relative;
+      box-shadow: inset -4px -5px 8px rgba(0,0,0,0.35), 0 3px 8px rgba(0,0,0,0.3);
+    }
+
+    .bauble-dot::after {
+      content: '';
+      position: absolute;
+      top: 5px;
+      left: 6px;
+      width: 8px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.65);
+      transform: rotate(-25deg);
+    }
+
+    /* Controls / Buttons */
+    .divider {
+      height: 1px;
+      background: rgba(255,255,255,0.12);
+      margin: 2px 0;
+    }
+
+    .lights-modes {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .mode-pill {
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: var(--text-muted);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .mode-pill:hover {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+    }
+
+    .mode-pill.active {
+      background: rgba(252, 211, 77, 0.22);
+      border-color: var(--gold);
+      color: #fff7d6;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.09);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 10px 12px;
+      border-radius: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255,255,255,0.18);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border-color: rgba(254, 243, 199, 0.5);
+      color: #0f172a;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    }
+
+    .btn-save {
+      grid-column: span 2;
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: rgba(167, 243, 208, 0.45);
+      color: #042f2e;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-danger {
+      color: #fda4af;
+      border-color: rgba(251, 113, 133, 0.3);
+    }
+
+    .sound-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      padding: 4px 2px;
+    }
+
+    /* Tree Stage */
+    .tree-stage-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .tree-stage {
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+      aspect-ratio: 4 / 4.75;
+      border-radius: 30px;
+      background: radial-gradient(circle at 50% 48%, rgba(252, 211, 77, 0.14), rgba(15, 23, 42, 0.35) 68%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      cursor: crosshair;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    .tree-aura {
+      position: absolute;
+      inset: 6% 12% 14%;
+      border-radius: 50%;
+      pointer-events: none;
+      transition: all 0.5s ease;
+      filter: blur(42px);
+      opacity: 0.55;
+      background: radial-gradient(circle, rgba(252, 211, 77, 0.45), transparent 70%);
+    }
+
+    body[data-lights="off"] .tree-aura {
+      opacity: 0.08;
+    }
+
+    body[data-lights="rainbow"] .tree-aura {
+      background: radial-gradient(circle, rgba(244, 114, 182, 0.45), rgba(56, 189, 248, 0.3) 45%, transparent 72%);
+      opacity: 0.7;
+    }
+
+    body[data-lights="twinkle"] .tree-aura {
+      animation: auraPulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes auraPulse {
+      0%, 100% { opacity: 0.35; transform: scale(0.95); }
+      50% { opacity: 0.78; transform: scale(1.06); }
+    }
+
+    .tree-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .ornaments-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    /* Placed Ornament */
+    .placed-item {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      animation: popIn 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
+      transition: transform 0.15s ease;
+    }
+
+    .placed-item:active {
+      cursor: grabbing;
+      transform: translate(-50%, -50%) scale(1.16);
+      z-index: 30;
+    }
+
+    @keyframes popIn {
+      0% { transform: translate(-50%, -50%) scale(0) rotate(-25deg); opacity: 0; }
+      70% { transform: translate(-50%, -50%) scale(1.15) rotate(6deg); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    /* Placed Bauble */
+    .orn-bauble {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      position: relative;
+      box-shadow: inset -5px -6px 9px rgba(0,0,0,0.38), inset 3px 3px 6px rgba(255,255,255,0.45);
+    }
+
+    .orn-bauble::before {
+      content: '';
+      position: absolute;
+      top: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 9px;
+      height: 6px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, #b45309, #fde68a, #b45309);
+    }
+
+    .orn-bauble::after {
+      content: '';
+      position: absolute;
+      top: 5px;
+      left: 6px;
+      width: 8px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.75);
+      transform: rotate(-28deg);
+    }
+
+    /* Placed Light Bulb */
+    .orn-light {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      transition: all 0.3s ease;
+    }
+
+    body[data-lights="warm"] .orn-light {
+      opacity: 1;
+      box-shadow: 0 0 12px 4px var(--bulb-glow), 0 0 22px 6px rgba(252, 211, 77, 0.45);
+    }
+
+    body[data-lights="rainbow"] .orn-light {
+      opacity: 1;
+      animation: rainbowBulb 2.2s linear infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    @keyframes rainbowBulb {
+      0%, 100% { filter: hue-rotate(0deg); box-shadow: 0 0 14px 5px #f43f5e; }
+      33% { filter: hue-rotate(120deg); box-shadow: 0 0 14px 5px #22d3ee; }
+      66% { filter: hue-rotate(240deg); box-shadow: 0 0 14px 5px #a78bfa; }
+    }
+
+    body[data-lights="twinkle"] .orn-light {
+      animation: twinklePulse var(--dur, 1.4s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+      box-shadow: 0 0 14px 4px var(--bulb-glow);
+    }
+
+    @keyframes twinklePulse {
+      0%, 100% { opacity: 0.28; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.22); }
+    }
+
+    body[data-lights="off"] .orn-light {
+      opacity: 0.42;
+      box-shadow: none;
+    }
+
+    /* Sparkle Particle Burst */
+    .sparkle {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 40;
+      animation: sparkleFly 0.55s ease-out forwards;
+    }
+
+    @keyframes sparkleFly {
+      0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0); opacity: 0; }
+    }
+
+    /* Name Tag Under Tree */
+    .name-tag-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      padding: 8px 16px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+      font-size: 0.88rem;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .name-tag-bar input {
+      background: transparent;
+      border: none;
+      border-bottom: 1px dashed rgba(252, 211, 77, 0.5);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      width: 135px;
+      outline: none;
+      padding: 2px 4px;
+      text-align: center;
+    }
+
+    .name-tag-bar input::placeholder {
+      color: rgba(255,255,255,0.45);
+      font-weight: 500;
+    }
+
+    .hint-text {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+      opacity: 0.9;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.95);
+      color: #fff;
+      border: 1px solid rgba(252, 211, 77, 0.45);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 90;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .shake-tree {
+      animation: treeShake 0.42s ease;
+    }
+
+    @keyframes treeShake {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(-1.6deg); }
+      45% { transform: rotate(1.6deg); }
+      70% { transform: rotate(-1deg); }
+      85% { transform: rotate(0.8deg); }
+    }
+  </style>
+</head>
+<body data-lights="warm">
+  <div class="twinkle-stars" aria-hidden="true"></div>
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+  <header>
+    <h1>🎄 Decorate Your Tree!</h1>
+    <p>Click anywhere on the pine tree to place ornaments • Drag to move • Double-click or right-click to remove</p>
+  </header>
+
+  <main class="workspace">
+    <!-- Glassmorphism Controls Panel -->
+    <aside class="glass-panel" aria-label="Tree Decoration Controls">
+      <!-- Category Tabs -->
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="baubles" role="tab" aria-selected="true">
+          <span class="ico">🔴</span>Baubles
+        </button>
+        <button class="tab-btn" data-tab="lights" role="tab" aria-selected="false">
+          <span class="ico">💡</span>Lights
+        </button>
+        <button class="tab-btn" data-tab="icons" role="tab" aria-selected="false">
+          <span class="ico">🎀</span>Icons
+        </button>
+        <button class="tab-btn" data-tab="garland" role="tab" aria-selected="false">
+          <span class="ico">📿</span>Garland
+        </button>
+        <button class="tab-btn" data-tab="topper" role="tab" aria-selected="false">
+          <span class="ico">⭐</span>Topper
+        </button>
+      </div>
+
+      <!-- Dynamic Palette Area -->
+      <div>
+        <div class="palette-section-title">
+          <span id="paletteTitle">Glossy Baubles</span>
+          <span id="ornamentCount" style="color: var(--gold);">0 placed</span>
+        </div>
+        <div id="paletteGrid" class="palette-grid"></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Lights Mode -->
+      <div>
+        <div class="palette-section-title">
+          <span>Lights Mode</span>
+        </div>
+        <div class="lights-modes" id="lightsModes">
+          <button class="mode-pill active" data-mode="warm">✨ Warm Glow</button>
+          <button class="mode-pill" data-mode="rainbow">🌈 Rainbow</button>
+          <button class="mode-pill" data-mode="twinkle">💫 Twinkle</button>
+          <button class="mode-pill" data-mode="off">🌙 Off</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Action Buttons -->
+      <div class="action-grid">
+        <button class="btn btn-primary" id="surpriseBtn">🎉 Surprise Me!</button>
+        <button class="btn" id="undoBtn">↩️ Undo</button>
+        <button class="btn btn-danger" id="clearBtn" style="grid-column: span 2;">🧹 Clear Tree</button>
+        <button class="btn btn-save" id="saveBtn">📸 Save / Download PNG</button>
+      </div>
+
+      <!-- Sound Toggle -->
+      <div class="sound-row">
+        <span>🔔 Chime Sound Effects</span>
+        <button id="soundToggle" class="mode-pill active" style="padding: 5px 12px;">On</button>
+      </div>
+    </aside>
+
+    <!-- Interactive Tree Stage -->
+    <section class="tree-stage-wrap">
+      <div id="treeStage" class="tree-stage" aria-label="Interactive Christmas Tree Canvas">
+        <div class="tree-aura" aria-hidden="true"></div>
+
+        <!-- Layered Pine Tree SVG -->
+        <svg id="treeSvg" class="tree-svg" viewBox="0 0 400 475" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="pineDark" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1e6049" />
+              <stop offset="100%" stop-color="#0f3d2e" />
+            </linearGradient>
+            <linearGradient id="pineMid" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#287a5b" />
+              <stop offset="100%" stop-color="#144f3b" />
+            </linearGradient>
+            <linearGradient id="pineLight" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#35946e" />
+              <stop offset="100%" stop-color="#1b6147" />
+            </linearGradient>
+            <linearGradient id="snowGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f8fafc" />
+              <stop offset="100%" stop-color="#cbd5e1" />
+            </linearGradient>
+            <linearGradient id="trunkGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#5a351e" />
+              <stop offset="50%" stop-color="#7c4a2a" />
+              <stop offset="100%" stop-color="#4a2b18" />
+            </linearGradient>
+          </defs>
+
+          <!-- Soft snowy ground mound -->
+          <ellipse cx="200" cy="442" rx="178" ry="34" fill="url(#snowGrad)" opacity="0.95" />
+          <ellipse cx="200" cy="432" rx="108" ry="15" fill="#94a3b8" opacity="0.32" />
+
+          <!-- Cozy wooden trunk -->
+          <rect x="176" y="368" width="48" height="62" rx="7" fill="url(#trunkGrad)" />
+          <rect x="186" y="372" width="10" height="54" rx="4" fill="#925a35" opacity="0.35" />
+
+          <!-- Tier 4 (Bottom) -->
+          <path d="M200 220 L54 388 Q200 416 346 388 Z" fill="url(#pineDark)" />
+          <path d="M200 220 L54 388 Q125 398 200 390 Z" fill="#2d7a5d" opacity="0.3" />
+          <!-- Tier 3 -->
+          <path d="M200 162 L76 312 Q200 338 324 312 Z" fill="url(#pineMid)" />
+          <path d="M200 162 L76 312 Q140 322 200 314 Z" fill="#3a9470" opacity="0.28" />
+          <!-- Tier 2 -->
+          <path d="M200 108 L104 236 Q200 260 296 236 Z" fill="url(#pineLight)" />
+          <!-- Tier 1 (Top) -->
+          <path d="M200 58 L134 166 Q200 186 266 166 Z" fill="#3ba37a" />
+
+          <!-- Soft snow caps on pine tiers -->
+          <path d="M140 158 Q200 176 260 158" fill="none" stroke="#f1f5f9" stroke-width="5.5" stroke-linecap="round" opacity="0.65" />
+          <path d="M112 228 Q200 248 288 228" fill="none" stroke="#f1f5f9" stroke-width="6" stroke-linecap="round" opacity="0.58" />
+          <path d="M84 302 Q200 326 316 302" fill="none" stroke="#f1f5f9" stroke-width="6.5" stroke-linecap="round" opacity="0.52" />
+          <path d="M66 378 Q200 404 334 378" fill="none" stroke="#f1f5f9" stroke-width="7" stroke-linecap="round" opacity="0.45" />
+
+          <!-- Draped Garland Layers (toggled via JS) -->
+          <g id="garlandGold" style="display: none;">
+            <path d="M145 152 Q200 185 255 152" fill="none" stroke="#fcd34d" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round" />
+            <path d="M114 222 Q200 268 286 222" fill="none" stroke="#fcd34d" stroke-width="5.5" stroke-dasharray="1 12" stroke-linecap="round" />
+            <path d="M86 296 Q200 352 314 296" fill="none" stroke="#fcd34d" stroke-width="6" stroke-dasharray="1 13" stroke-linecap="round" />
+            <path d="M64 368 Q200 422 336 368" fill="none" stroke="#fcd34d" stroke-width="6.5" stroke-dasharray="1 14" stroke-linecap="round" />
+          </g>
+          <g id="garlandRed" style="display: none;">
+            <path d="M145 152 Q200 185 255 152" fill="none" stroke="#e11d48" stroke-width="7" stroke-linecap="round" opacity="0.9" />
+            <path d="M114 222 Q200 268 286 222" fill="none" stroke="#e11d48" stroke-width="8" stroke-linecap="round" opacity="0.9" />
+            <path d="M86 296 Q200 352 314 296" fill="none" stroke="#e11d48" stroke-width="9" stroke-linecap="round" opacity="0.9" />
+            <path d="M64 368 Q200 422 336 368" fill="none" stroke="#e11d48" stroke-width="10" stroke-linecap="round" opacity="0.9" />
+          </g>
+        </svg>
+
+        <!-- Tree Topper -->
+        <div id="treeTopperEl" style="position:absolute; left:50%; top:9.5%; transform:translate(-50%,-50%); font-size:3.1rem; filter:drop-shadow(0 0 18px rgba(252,211,77,0.85)); pointer-events:none; z-index:20;">
+          ⭐
+        </div>
+
+        <!-- Dynamic Ornaments Layer -->
+        <div id="ornamentsLayer" class="ornaments-layer"></div>
+      </div>
+
+      <!-- Optional Name Tag -->
+      <div class="name-tag-bar">
+        <span>🏷️ Tree by:</span>
+        <input id="nameTagInput" type="text" maxlength="24" placeholder="Your Name" value="Maya" aria-label="Custom name tag for tree" />
+      </div>
+
+      <p class="hint-text">Tip: Drag any ornament to reposition it, or double-click / right-click to remove.</p>
+    </section>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite">Saved!</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================
+      // Data Catalogs
+      // =====================================================
+      const BAUBLES = [
+        { id: 'red', label: 'Crimson', color: 'radial-gradient(circle at 35% 30%, #ff8fa3, #e11d48 55%, #881337)' },
+        { id: 'gold', label: 'Gold', color: 'radial-gradient(circle at 35% 30%, #fef08a, #f59e0b 55%, #92400e)' },
+        { id: 'pink', label: 'Pastel Pink', color: 'radial-gradient(circle at 35% 30%, #ffe4e6, #f472b6 60%, #be185d)' },
+        { id: 'mint', label: 'Mint', color: 'radial-gradient(circle at 35% 30%, #d1fae5, #34d399 58%, #047857)' },
+        { id: 'lavender', label: 'Lavender', color: 'radial-gradient(circle at 35% 30%, #ede9fe, #a78bfa 58%, #5b21b6)' },
+        { id: 'ice', label: 'Icy Blue', color: 'radial-gradient(circle at 35% 30%, #e0f2fe, #38bdf8 58%, #0369a1)' }
+      ];
+
+      const LIGHTS = [
+        { id: 'warm-bulb', label: 'Warm White', color: '#fef08a', glow: '#fde047' },
+        { id: 'rose-bulb', label: 'Soft Rose', color: '#fda4af', glow: '#fb7185' },
+        { id: 'ice-bulb', label: 'Frost Blue', color: '#bae6fd', glow: '#38bdf8' },
+        { id: 'mint-bulb', label: 'Mint Glow', color: '#a7f3d0', glow: '#34d399' },
+        { id: 'lav-bulb', label: 'Lavender', color: '#ddd6fe', glow: '#a78bfa' },
+        { id: 'gold-bulb', label: 'Amber', color: '#fcd34d', glow: '#f59e0b' }
+      ];
+
+      const ICONS = [
+        { id: 'star', label: 'Gold Star', emoji: '⭐' },
+        { id: 'gingerbread', label: 'Cookie', emoji: '🍪' },
+        { id: 'candycane', label: 'Candy', emoji: '🍬' },
+        { id: 'bow', label: 'Red Bow', emoji: '🎀' },
+        { id: 'snow', label: 'Snowflake', emoji: '❄️' },
+        { id: 'bell', label: 'Mini Bell', emoji: '🔔' },
+        { id: 'heart', label: 'Heart', emoji: '❤️' },
+        { id: 'gift', label: 'Mini Gift', emoji: '🎁' },
+        { id: 'sparkle', label: 'Sparkle', emoji: '✨' }
+      ];
+
+      const GARLANDS = [
+        { id: 'none', label: 'None', emoji: '🚫' },
+        { id: 'gold', label: 'Gold Beads', emoji: '📿' },
+        { id: 'red', label: 'Red Ribbon', emoji: '🎗️' },
+        { id: 'both', label: 'Both!', emoji: '✨' }
+      ];
+
+      const TOPPERS = [
+        { id: 'star', label: 'Gold Star', emoji: '⭐' },
+        { id: 'bow', label: 'Cute Bow', emoji: '🎀' },
+        { id: 'snowflake', label: 'Snowflake', emoji: '❄️' },
+        { id: 'angel', label: 'Angel', emoji: '👼' }
+      ];
+
+      // =====================================================
+      // App State
+      // =====================================================
+      let activeTab = 'baubles';
+      let selectedItem = { kind: 'bauble', ...BAUBLES[0] };
+      let garlandMode = 'gold';
+      let topperEmoji = '⭐';
+      let lightsMode = 'warm';
+      let soundEnabled = true;
+      let placedOrnaments = []; // { id, kind, xPct, yPct, color, glow, emoji }
+      let nextId = 1;
+      let audioCtx = null;
+
+      // DOM Elements
+      const paletteGrid = document.getElementById('paletteGrid');
+      const paletteTitle = document.getElementById('paletteTitle');
+      const ornamentCount = document.getElementById('ornamentCount');
+      const treeStage = document.getElementById('treeStage');
+      const ornamentsLayer = document.getElementById('ornamentsLayer');
+      const treeTopperEl = document.getElementById('treeTopperEl');
+      const garlandGoldEl = document.getElementById('garlandGold');
+      const garlandRedEl = document.getElementById('garlandRed');
+      const toastEl = document.getElementById('toast');
+
+      // =====================================================
+      // Toast Notification
+      // =====================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      // =====================================================
+      // Gentle Web Audio API Chime
+      // =====================================================
+      function playChime(pitch = 784) {
+        if (!soundEnabled) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(pitch, now);
+          osc.frequency.exponentialRampToValueAtTime(pitch * 1.15, now + 0.08);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.09, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.48);
+        } catch (_) {}
+      }
+
+      // =====================================================
+      // Palette Rendering
+      // =====================================================
+      function renderPalette() {
+        paletteGrid.innerHTML = '';
+
+        if (activeTab === 'baubles') {
+          paletteTitle.textContent = 'Glossy Baubles';
+          BAUBLES.forEach((b) => {
+            const btn = document.createElement('button');
+            btn.className = 'swatch-btn' + (selectedItem.kind === 'bauble' && selectedItem.id === b.id ? ' selected' : '');
+            btn.innerHTML = `<div class="bauble-dot" style="background:${b.color}"></div><span>${b.label}</span>`;
+            btn.addEventListener('click', () => {
+              selectedItem = { kind: 'bauble', ...b };
+              renderPalette();
+            });
+            paletteGrid.appendChild(btn);
+          });
+        } else if (activeTab === 'lights') {
+          paletteTitle.textContent = 'Fairy Light Bulbs';
+          LIGHTS.forEach((l) => {
+            const btn = document.createElement('button');
+            btn.className = 'swatch-btn' + (selectedItem.kind === 'light' && selectedItem.id === l.id ? ' selected' : '');
+            btn.innerHTML = `<div style="width:20px;height:20px;border-radius:50%;background:${l.color};box-shadow:0 0 12px 3px ${l.glow};margin:4px 0;"></div><span>${l.label}</span>`;
+            btn.addEventListener('click', () => {
+              selectedItem = { kind: 'light', ...l };
+              renderPalette();
+            });
+            paletteGrid.appendChild(btn);
+          });
+        } else if (activeTab === 'icons') {
+          paletteTitle.textContent = 'Cute Icons';
+          ICONS.forEach((ic) => {
+            const btn = document.createElement('button');
+            btn.className = 'swatch-btn' + (selectedItem.kind === 'icon' && selectedItem.id === ic.id ? ' selected' : '');
+            btn.innerHTML = `<span style="font-size:1.65rem;line-height:1.1;">${ic.emoji}</span><span>${ic.label}</span>`;
+            btn.addEventListener('click', () => {
+              selectedItem = { kind: 'icon', ...ic };
+              renderPalette();
+            });
+            paletteGrid.appendChild(btn);
+          });
+        } else if (activeTab === 'garland') {
+          paletteTitle.textContent = 'Garland & Tinsel';
+          GARLANDS.forEach((g) => {
+            const btn = document.createElement('button');
+            btn.className = 'swatch-btn' + (garlandMode === g.id ? ' selected' : '');
+            btn.innerHTML = `<span style="font-size:1.55rem;line-height:1.1;">${g.emoji}</span><span>${g.label}</span>`;
+            btn.addEventListener('click', () => {
+              garlandMode = g.id;
+              updateGarlands();
+              renderPalette();
+              playChime(659);
+            });
+            paletteGrid.appendChild(btn);
+          });
+        } else if (activeTab === 'topper') {
+          paletteTitle.textContent = 'Tree Topper';
+          TOPPERS.forEach((t) => {
+            const btn = document.createElement('button');
+            btn.className = 'swatch-btn' + (topperEmoji === t.emoji ? ' selected' : '');
+            btn.innerHTML = `<span style="font-size:1.75rem;line-height:1.1;">${t.emoji}</span><span>${t.label}</span>`;
+            btn.addEventListener('click', () => {
+              topperEmoji = t.emoji;
+              treeTopperEl.textContent = t.emoji;
+              renderPalette();
+              playChime(988);
+              spawnSparkles(50, 9.5, '#fcd34d');
+            });
+            paletteGrid.appendChild(btn);
+          });
+        }
+      }
+
+      function updateGarlands() {
+        garlandGoldEl.style.display = (garlandMode === 'gold' || garlandMode === 'both') ? 'inline' : 'none';
+        garlandRedEl.style.display = (garlandMode === 'red' || garlandMode === 'both') ? 'inline' : 'none';
+      }
+
+      // Tabs click handlers
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            b.classList.remove('active');
+            b.setAttribute('aria-selected', 'false');
+          });
+          btn.classList.add('active');
+          btn.setAttribute('aria-selected', 'true');
+          renderPalette();
+        });
+      });
+
+      // Lights Mode handlers
+      document.querySelectorAll('#lightsModes .mode-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          lightsMode = btn.dataset.mode;
+          document.body.setAttribute('data-lights', lightsMode);
+          document.querySelectorAll('#lightsModes .mode-pill').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          playChime(lightsMode === 'off' ? 392 : 880);
+        });
+      });
+
+      // Sound Toggle
+      const soundToggle = document.getElementById('soundToggle');
+      soundToggle.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundToggle.textContent = soundEnabled ? 'On' : 'Off';
+        soundToggle.classList.toggle('active', soundEnabled);
+        if (soundEnabled) playChime(784);
+      });
+
+      // =====================================================
+      // Sparkle Burst Effect
+      // =====================================================
+      function spawnSparkles(xPct, yPct, color = '#fcd34d') {
+        const colors = [color, '#fff7d6', '#fda4af', '#6ee7b7'];
+        for (let i = 0; i < 8; i++) {
+          const sp = document.createElement('div');
+          sp.className = 'sparkle';
+          const angle = (Math.PI * 2 * i) / 8 + Math.random() * 0.4;
+          const dist = 20 + Math.random() * 24;
+          sp.style.left = xPct + '%';
+          sp.style.top = yPct + '%';
+          sp.style.background = colors[i % colors.length];
+          sp.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+          sp.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+          ornamentsLayer.appendChild(sp);
+          setTimeout(() => sp.remove(), 580);
+        }
+      }
+
+      // =====================================================
+      // Ornament Placement, Dragging, & Removal
+      // =====================================================
+      function updateCount() {
+        ornamentCount.textContent = `${placedOrnaments.length} placed`;
+      }
+
+      function createOrnamentElement(data) {
+        const el = document.createElement('div');
+        el.className = 'placed-item';
+        el.dataset.id = String(data.id);
+        el.style.left = data.xPct + '%';
+        el.style.top = data.yPct + '%';
+
+        if (data.kind === 'bauble') {
+          const b = document.createElement('div');
+          b.className = 'orn-bauble';
+          b.style.background = data.color;
+          el.appendChild(b);
+        } else if (data.kind === 'light') {
+          const l = document.createElement('div');
+          l.className = 'orn-light';
+          l.style.background = data.color;
+          l.style.setProperty('--bulb-glow', data.glow);
+          l.style.setProperty('--delay', (Math.random() * 1.4).toFixed(2) + 's');
+          l.style.setProperty('--dur', (1.0 + Math.random() * 1.1).toFixed(2) + 's');
+          el.appendChild(l);
+        } else {
+          const span = document.createElement('span');
+          span.style.fontSize = '1.85rem';
+          span.style.lineHeight = '1';
+          span.textContent = data.emoji;
+          el.appendChild(span);
+        }
+
+        // Remove on double-click or right-click
+        el.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          removeOrnament(data.id);
+        });
+        el.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          removeOrnament(data.id);
+        });
+
+        // Drag to reposition (mouse & touch via Pointer Events)
+        let dragging = false;
+        let moved = false;
+
+        el.addEventListener('pointerdown', (e) => {
+          if (e.button === 2) return;
+          e.stopPropagation();
+          dragging = true;
+          moved = false;
+          el.setPointerCapture(e.pointerId);
+        });
+
+        el.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          moved = true;
+          const rect = treeStage.getBoundingClientRect();
+          const xPct = Math.min(96, Math.max(4, ((e.clientX - rect.left) / rect.width) * 100));
+          const yPct = Math.min(95, Math.max(5, ((e.clientY - rect.top) / rect.height) * 100));
+          el.style.left = xPct + '%';
+          el.style.top = yPct + '%';
+          data.xPct = xPct;
+          data.yPct = yPct;
+        });
+
+        el.addEventListener('pointerup', (e) => {
+          if (!dragging) return;
+          dragging = false;
+          el.releasePointerCapture(e.pointerId);
+          if (moved) playChime(523);
+        });
+
+        return el;
+      }
+
+      function addOrnament(xPct, yPct, spec, silent = false) {
+        const data = {
+          id: nextId++,
+          kind: spec.kind,
+          xPct,
+          yPct,
+          color: spec.color || null,
+          glow: spec.glow || null,
+          emoji: spec.emoji || null
+        };
+        placedOrnaments.push(data);
+        const el = createOrnamentElement(data);
+        ornamentsLayer.appendChild(el);
+        updateCount();
+        if (!silent) {
+          spawnSparkles(xPct, yPct, spec.glow || '#fcd34d');
+          const pitches = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+          playChime(pitches[placedOrnaments.length % pitches.length]);
+        }
+      }
+
+      function removeOrnament(id) {
+        placedOrnaments = placedOrnaments.filter((o) => o.id !== id);
+        const el = ornamentsLayer.querySelector(`[data-id="${id}"]`);
+        if (el) el.remove();
+        updateCount();
+        playChime(330);
+      }
+
+      // Click anywhere on tree stage to place selected ornament
+      treeStage.addEventListener('click', (e) => {
+        if (e.target.closest('.placed-item')) return;
+        if (activeTab === 'garland' || activeTab === 'topper') {
+          showToast('Pick a Bauble, Light, or Icon to place on the tree!');
+          return;
+        }
+        const rect = treeStage.getBoundingClientRect();
+        const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+        const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+        addOrnament(xPct, yPct, selectedItem);
+      });
+
+      // =====================================================
+      // Action Buttons: Surprise Me, Undo, Clear, Save PNG
+      // =====================================================
+      function clearTree(silent = false) {
+        placedOrnaments = [];
+        ornamentsLayer.innerHTML = '';
+        updateCount();
+        if (!silent) {
+          treeStage.classList.remove('shake-tree');
+          void treeStage.offsetWidth;
+          treeStage.classList.add('shake-tree');
+          showToast('Tree cleared! Fresh canvas ready.');
+          playChime(392);
+        }
+      }
+
+      function surpriseMe() {
+        clearTree(true);
+        // Pick a cute topper & garland
+        const t = TOPPERS[Math.floor(Math.random() * TOPPERS.length)];
+        topperEmoji = t.emoji;
+        treeTopperEl.textContent = t.emoji;
+        garlandMode = Math.random() > 0.35 ? 'gold' : 'red';
+        updateGarlands();
+
+        // Populate balanced ornaments within the pine triangle
+        const rows = [
+          { y: 24, spread: 10, count: 2 },
+          { y: 34, spread: 16, count: 4 },
+          { y: 46, spread: 21, count: 5 },
+          { y: 58, spread: 26, count: 6 },
+          { y: 70, spread: 30, count: 7 },
+          { y: 80, spread: 33, count: 7 }
+        ];
+
+        rows.forEach((row) => {
+          for (let i = 0; i < row.count; i++) {
+            const x = 50 + ((i / (row.count - 1 || 1)) * 2 - 1) * row.spread + (Math.random() * 4 - 2);
+            const y = row.y + (Math.random() * 4 - 2);
+            const roll = Math.random();
+            if (roll < 0.44) {
+              const b = BAUBLES[Math.floor(Math.random() * BAUBLES.length)];
+              addOrnament(x, y, { kind: 'bauble', ...b }, true);
+            } else if (roll < 0.78) {
+              const l = LIGHTS[Math.floor(Math.random() * LIGHTS.length)];
+              addOrnament(x, y, { kind: 'light', ...l }, true);
+            } else {
+              const ic = ICONS[Math.floor(Math.random() * ICONS.length)];
+              addOrnament(x, y, { kind: 'icon', ...ic }, true);
+            }
+          }
+        });
+
+        treeStage.classList.remove('shake-tree');
+        void treeStage.offsetWidth;
+        treeStage.classList.add('shake-tree');
+        spawnSparkles(50, 40, '#fcd34d');
+        playChime(988);
+        showToast('✨ Surprise! Your tree is sparkling!');
+      }
+
+      document.getElementById('surpriseBtn').addEventListener('click', surpriseMe);
+
+      document.getElementById('undoBtn').addEventListener('click', () => {
+        if (placedOrnaments.length === 0) return;
+        const last = placedOrnaments.pop();
+        const el = ornamentsLayer.querySelector(`[data-id="${last.id}"]`);
+        if (el) el.remove();
+        updateCount();
+        playChime(440);
+      });
+
+      document.getElementById('clearBtn').addEventListener('click', () => clearTree(false));
+
+      // Export decorated tree to PNG using an offscreen canvas
+      document.getElementById('saveBtn').addEventListener('click', () => {
+        const exportW = 800;
+        const exportH = 980;
+        const c = document.createElement('canvas');
+        c.width = exportW;
+        c.height = exportH;
+        const ctx = c.getContext('2d');
+
+        // Background gradient
+        const grad = ctx.createLinearGradient(0, 0, 0, exportH);
+        grad.addColorStop(0, '#0f172a');
+        grad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, exportW, exportH);
+
+        // Warm aura
+        const aura = ctx.createRadialGradient(400, 440, 30, 400, 440, 310);
+        aura.addColorStop(0, 'rgba(252,211,77,0.22)');
+        aura.addColorStop(1, 'transparent');
+        ctx.fillStyle = aura;
+        ctx.fillRect(0, 0, exportW, exportH);
+
+        // Serialize tree SVG to an image
+        const svgEl = document.getElementById('treeSvg').cloneNode(true);
+        const xml = new XMLSerializer().serializeToString(svgEl);
+        const svgBlob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        const img = new Image();
+
+        img.onload = () => {
+          ctx.drawImage(img, 0, 0, 800, 950);
+          URL.revokeObjectURL(url);
+
+          // Draw topper
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = '82px sans-serif';
+          ctx.fillText(topperEmoji, 400, 92);
+
+          // Draw ornaments
+          placedOrnaments.forEach((o) => {
+            const x = (o.xPct / 100) * 800;
+            const y = (o.yPct / 100) * 950;
+            if (o.kind === 'bauble') {
+              ctx.beginPath();
+              ctx.arc(x, y, 22, 0, Math.PI * 2);
+              ctx.fillStyle = '#e11d48';
+              if (o.color.includes('f59e0b')) ctx.fillStyle = '#f59e0b';
+              else if (o.color.includes('f472b6')) ctx.fillStyle = '#f472b6';
+              else if (o.color.includes('34d399')) ctx.fillStyle = '#34d399';
+              else if (o.color.includes('a78bfa')) ctx.fillStyle = '#a78bfa';
+              else if (o.color.includes('38bdf8')) ctx.fillStyle = '#38bdf8';
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(x - 7, y - 7, 5, 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(255,255,255,0.65)';
+              ctx.fill();
+            } else if (o.kind === 'light') {
+              ctx.save();
+              ctx.shadowColor = o.glow || '#fde047';
+              ctx.shadowBlur = lightsMode === 'off' ? 0 : 18;
+              ctx.beginPath();
+              ctx.arc(x, y, 10, 0, Math.PI * 2);
+              ctx.fillStyle = o.color || '#fef08a';
+              ctx.fill();
+              ctx.restore();
+            } else {
+              ctx.font = '46px sans-serif';
+              ctx.fillText(o.emoji || '⭐', x, y);
+            }
+          });
+
+          // Draw name tag
+          const name = (document.getElementById('nameTagInput').value || 'Friend').trim();
+          ctx.fillStyle = '#fcd34d';
+          ctx.font = 'bold 28px ui-rounded, sans-serif';
+          ctx.fillText(`🎄 Tree by: ${name} • Merry Christmas!`, 400, 945);
+
+          // Download
+          const link = document.createElement('a');
+          link.download = `christmas-tree-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+          link.href = c.toDataURL('image/png');
+          link.click();
+          showToast('📸 Tree saved as PNG!');
+        };
+        img.src = url;
+      });
+
+      // =====================================================
+      // Snowfall Canvas Animation
+      // =====================================================
+      const snowCanvas = document.getElementById('snowCanvas');
+      const sCtx = snowCanvas.getContext('2d');
+      let sw = 0, sh = 0, flakes = [];
+
+      function resizeSnow() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        sw = window.innerWidth;
+        sh = window.innerHeight;
+        snowCanvas.width = Math.floor(sw * dpr);
+        snowCanvas.height = Math.floor(sh * dpr);
+        sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const count = Math.min(110, Math.max(45, Math.floor(sw / 13)));
+        flakes = Array.from({ length: count }, () => ({
+          x: Math.random() * sw,
+          y: Math.random() * sh,
+          r: 1.2 + Math.random() * 2.8,
+          vy: 0.55 + Math.random() * 1.25,
+          vx: (Math.random() - 0.5) * 0.45,
+          a: 0.35 + Math.random() * 0.55
+        }));
+      }
+
+      function animateSnow() {
+        sCtx.clearRect(0, 0, sw, sh);
+        for (const f of flakes) {
+          f.y += f.vy;
+          f.x += f.vx;
+          if (f.y > sh + 8) { f.y = -8; f.x = Math.random() * sw; }
+          if (f.x > sw + 8) f.x = -8;
+          if (f.x < -8) f.x = sw + 8;
+          sCtx.beginPath();
+          sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          sCtx.fillStyle = `rgba(255, 255, 255, ${f.a})`;
+          sCtx.fill();
+        }
+        requestAnimationFrame(animateSnow);
+      }
+
+      window.addEventListener('resize', resizeSnow);
+      resizeSnow();
+      animateSnow();
+
+      // Initialize UI with a welcoming decorated starter tree
+      renderPalette();
+      updateGarlands();
+      surpriseMe();
+    })();
+  </script>
+</body>
+</html>
